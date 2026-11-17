@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>NCCU GOBI 影片</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}.err{color:#aab;font:15px -apple-system,system-ui,sans-serif;padding:24px;text-align:center}</style>
+</head>
+<body>
+<script>
+// NCCU GOBI App 內的影片播放頁:iPhone App 的 WebView 來源是 capacitor://localhost,直接內嵌 YouTube 沒有 Referer 會被擋(錯誤 153),
+// 所以 App 內嵌這一頁(https 來源),這一頁再放 YouTube 播放器。參數:v=影片 id、t=起始秒數。
+(function () {
+  var q = new URLSearchParams(location.search);
+  var v = (q.get("v") || "").replace(/[^A-Za-z0-9_-]/g, "");
+  var t = parseInt(q.get("t") || "0", 10) || 0;
+  if (!v) { document.body.innerHTML = '<div class="err">沒有指定影片</div>'; return; }
+  var f = document.createElement("iframe");
+  f.src = "https://www.youtube.com/embed/" + v + "?rel=0&playsinline=1&autoplay=1" + (t ? "&start=" + t : "");
+  f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  f.allowFullscreen = true;
+  f.referrerPolicy = "strict-origin-when-cross-origin";
+  document.body.appendChild(f);
+})();
+</script>
+</body>
+</html>
