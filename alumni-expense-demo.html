@@ -24,6 +24,7 @@
   h2 { font-size: 19px; margin: 26px 0 10px; padding-left: 12px; border-left: 5px solid var(--brand); line-height: 1.3; }
   h3 { font-size: 16px; margin: 16px 0 6px; }
   p { margin: 8px 0; }
+  a { color: var(--brand); }
   .sub { color: var(--text2); margin: 0; font-size: 14.5px; }
   .demo { background: var(--gold); color: #fff; border-radius: 10px; padding: 8px 14px; font-size: 14.5px; margin: 0 0 14px; font-weight: 700; }
   .demo small { font-weight: 400; display: block; opacity: .95; }
@@ -34,6 +35,13 @@
   textarea { min-height: 64px; }
   .me { font-size: 15px; color: var(--text2); flex: 1 1 240px; }
   .me b { color: var(--ink); font-size: 17px; }
+  .side { display: inline-block; border-radius: 8px; padding: 2px 12px; font-weight: 700; font-size: 14px; color: #fff; margin-right: 8px; vertical-align: 2px; }
+  .side.club { background: var(--ok); } .side.hq { background: var(--new); }
+  .bar.club { border-left: 6px solid var(--ok); } .bar.hq { border-left: 6px solid var(--new); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 10px 0; }
+  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .kpi b { display: block; font-size: 20px; color: var(--brand); line-height: 1.3; } .kpi span { color: var(--text2); font-size: 13px; }
+  @media (max-width: 720px) { .kpis { grid-template-columns: 1fr 1fr; } }
   .acct { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin: 10px 0; }
   .acct button { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px 14px; cursor: pointer; }
   .acct button:hover { border-color: var(--brand); }
@@ -92,7 +100,7 @@
   <header>
     <div class="kicker">政大 EMBA 校友會</div>
     <h1>社團補助申請與簽核</h1>
-    <p class="sub">社團送件 → 社長簽核 → 秘書初審 → 出納、會計、秘書長、理事長簽核 → 收紙本正本 → 撥款</p>
+    <p class="sub">分成兩邊：社團端（社團財務、社長）送件與看本社的帳；校友會端（秘書、出納、會計、秘書長、理事長）審核、簽核與撥款。</p>
   </header>
   <div class="demo">示意版：用不同的示意帳號登入，體驗每個人看到的畫面
     <small>全部是假資料與假姓名。不會儲存、不會寄信、不會通知任何人，重新整理就回到原樣。金額與規則依社團管理辦法填入，僅供討論。</small>
@@ -237,16 +245,25 @@
 
   function loginHtml() {
     return "<h2>登入</h2><div class='card'><p>正式版用 LINE 登入。系統依校友會的幹部名單認出你是誰、屬於哪個社團、擔任什麼職務，<b>登入後直接看到自己該處理的事，不用自己選身分</b>。一個人兼任多個職務時，權限是各職務加起來。</p><p><button type='button' class='btn line' disabled>用 LINE 登入（正式版）</button></p></div>" +
-      "<h3>示意版請選一個帳號登入</h3><p class='muted'>建議照順序體驗：社團財務送件 → 社長 → 秘書 → 出納 → 會計 → 秘書長 → 理事長 → 秘書收紙本 → 出納撥款。</p><div class='acct'>" + ROLES.map(function (x) { return "<button type='button' data-login='" + x.id + "'><b>" + esc(x.who) + "</b><span>" + esc(x.club ? S.club + " " + x.name : x.name) + "</span></button>"; }).join("") + "</div>";
+      "<h2>示意版請選一個帳號登入</h2><p class='muted'>系統分成社團端與校友會端，登入的帳號決定你進哪一邊。建議照順序體驗：社團財務送件 → 社長 → 秘書 → 出納 → 會計 → 秘書長 → 理事長 → 秘書收紙本 → 出納撥款。</p>" +
+      grp(true, "<span class='side club'>社團端</span>社團幹部", "只看得到自己社團的資料：向校友會送補助申請、看進度與本社額度、管理社團自己的帳。") +
+      grp(false, "<span class='side hq'>校友會端</span>秘書處與理監事", "看得到全部社團的申請：初審、簽核、收紙本、撥款，以及每個社團今年用了多少額度。");
+  }
+  function grp(club, title, desc) {
+    return "<div class='card'><h3 style='margin-top:0'>" + title + "</h3><p class='muted'>" + desc + "</p><div class='acct'>" + ROLES.filter(function (x) { return !!x.club === club; }).map(function (x) { return "<button type='button' data-login='" + x.id + "'><b>" + esc(x.who) + "</b><span>" + esc(x.club ? S.club + " " + x.name : x.name) + "</span></button>"; }).join("") + "</div></div>";
   }
   function renderBar() {
     var r = ROLE[S.role], bar = document.getElementById("bar");
     bar.style.display = S.user ? "" : "none";
     if (!S.user) { document.getElementById("tabs").innerHTML = ""; return; }
-    bar.innerHTML = "<div class='me'>已登入　<b>" + esc(who()) + "</b><br>" + esc(r.club ? S.club + " " + r.name : r.name) + "</div><button type='button' class='btn ghost sm' data-act='logout'>登出，換一個帳號</button>";
-    var n = S.apps.filter(mine).length, tabs = [["todo", "待我處理" + (n ? "<span class='n'>" + n + "</span>" : "")], ["all", r.club ? "本社申請單" : "全部申請單"]];
+    bar.className = "bar " + (r.club ? "club" : "hq");
+    bar.innerHTML = "<div class='me'><span class='side " + (r.club ? "club'>社團端" : "hq'>校友會端") + "</span><b>" + esc(who()) + "</b><br>" + esc(r.club ? S.club + " " + r.name : r.name) + "</div><button type='button' class='btn ghost sm' data-act='logout'>登出，換一個帳號</button>";
+    var n = S.apps.filter(mine).length, tabs = [["todo", "待我處理" + (n ? "<span class='n'>" + n + "</span>" : "")], ["all", r.club ? "向校友會的申請" : "全部申請單"]];
     if (S.role === "fin") tabs.push(["new", "＋ 新增申請"]);
-    tabs.push(["quota", r.club ? "本社額度" : "各社團額度"]); tabs.push(["help", "流程說明"]);
+    if (!r.club) tabs.push(["pay", "撥款清單"]);
+    tabs.push(["quota", r.club ? "本社額度" : "各社團額度"]);
+    if (r.club) tabs.push(["ledger", "社團內帳務"]);
+    tabs.push(["help", "流程說明"]);
     document.getElementById("tabs").innerHTML = tabs.map(function (t) { return "<button type='button' class='tab" + (S.tab === t[0] && !S.open ? " on" : "") + "' data-tab='" + t[0] + "'>" + t[1] + "</button>"; }).join("");
   }
   function who() { return ROLE[S.role].who; }
@@ -314,8 +331,27 @@
       return "<h3>" + esc(g[0]) + "</h3><div class='scroll'><table><tr><th>社團</th><th class='r'>終身會員</th><th>社團經營補助</th><th>聯誼補助</th><th class='r'>專案與指定捐款</th></tr>" + g[1].map(function (c) { return "<tr><td><b>" + esc(c) + "</b></td><td class='r'>" + LIFE[c] + "</td><td>" + meter(c, "ops") + "</td><td>" + meter(c, "social") + "</td><td class='r'>" + other(c) + "</td></tr>"; }).join("") + "</table></div>";
     }).join("");
   }
+  function kpiHtml() {
+    var ing = 0, ingN = 0, pay = 0, payN = 0, done = 0, doneN = 0, ret = 0;
+    S.apps.forEach(function (a) { if (a.status === "returned") ret++; else if (a.status === "done") { done += a.grant; doneN++; } else if (a.status === "pay" || a.status === "paper") { pay += a.grant; payN++; } else { ing += a.grant; ingN++; } });
+    return "<div class='kpis'><div class='kpi'><b>" + ingN + " 張</b><span>簽核中　" + money(ing) + "</span></div><div class='kpi'><b>" + payN + " 張</b><span>已核准待撥款　" + money(pay) + "</span></div><div class='kpi'><b>" + doneN + " 張</b><span>已撥款　" + money(done) + "</span></div><div class='kpi'><b>" + ret + " 張</b><span>退回社團補件中</span></div></div>";
+  }
+  function payHtml() {
+    var L = S.apps.filter(function (a) { return a.status === "pay"; }), W = S.apps.filter(function (a) { return a.status === "paper"; }), t = L.reduce(function (x, a) { return x + a.grant; }, 0);
+    return "<h2>撥款清單</h2><p class='muted'>已經核准、紙本正本也收到的申請單。出納照這張清單匯款，匯完到各張單裡登錄撥款。正式版可以匯出成銀行整批匯款的檔案，也可以匯出給會計入帳。</p>" +
+      (L.length ? "<div class='scroll'><table><tr><th>單號</th><th>社團</th><th>種類</th><th>戶名</th><th class='r'>金額</th></tr>" + L.map(function (a) { return "<tr class='item' data-open='" + a.no + "'><td>" + esc(a.no) + "</td><td>" + esc(a.club) + "</td><td>" + TYPES[a.type].name + "</td><td>" + esc(a.applicant) + "</td><td class='r'>" + money(a.grant) + "</td></tr>"; }).join("") + "<tr><th colspan='4'>本期合計　" + L.length + " 筆</th><th class='r'>" + money(t) + "</th></tr></table></div>" : "<div class='card muted'>目前沒有等待撥款的申請單。</div>") +
+      (W.length ? "<h3>已核准，還在等紙本正本</h3>" + listHtml(W, "") : "");
+  }
+  function ledgerHtml() {
+    var rows = [["2026-01-01", "期初餘額", 52000, 0], ["2026-03-15", "社費收入", 36000, 0], ["2026-06-20", "上半年例行登山活動（車資、保險）", 0, 16200], ["2026-11-28", "無線電 6 支", 0, 21000], ["2026-12-12", "合歡山聯誼（餐費、場地）", 0, 12800]], bal = 0;
+    S.apps.forEach(function (a) { if (a.club === S.club && a.status === "done") rows.push([a.log[a.log.length - 1].t.slice(0, 10), "校友會撥款：" + TYPES[a.type].name + "（" + a.no + "）", a.grant, 0, 1]); });
+    rows.sort(function (x, y) { return x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0; });
+    return "<h2>" + esc(S.club) + " 的社團內帳務</h2><div class='card'><p>這一塊是<b>社團自己的帳</b>：社員向社團報帳、社團財務與社長簽核、社團的收入與支出。依社團管理辦法，社團收支由社團自行管理，校友會端看不到這裡的明細。</p><p>戈22 現在用的報銷系統做的就是這一塊，流程說明在 <a href='expense-flow.html' target='_blank' rel='noopener'>費用報帳流程說明</a>。校友會撥款後，會自動記成社團的一筆收入（下表標示「校友會撥款」的那幾列）。</p><p class='muted'>這是下一步的功能，要不要整合進來由校友會與各社團決定；示意版只放一張假的收支表。</p></div>" +
+      "<div class='scroll'><table><tr><th>日期</th><th>項目</th><th class='r'>收入</th><th class='r'>支出</th><th class='r'>結餘</th></tr>" + rows.map(function (r) { bal += r[2] - r[3]; return "<tr><td style='white-space:nowrap'>" + r[0] + "</td><td>" + (r[4] ? "<b class='chk'>" + esc(r[1]) + "</b>" : esc(r[1])) + "</td><td class='r'>" + (r[2] ? money(r[2]) : "") + "</td><td class='r'>" + (r[3] ? money(r[3]) : "") + "</td><td class='r'>" + money(bal) + "</td></tr>"; }).join("") + "</table></div>";
+  }
   function helpHtml() {
-    return "<h2>流程說明</h2><div class='card'><ol><li><b>社團財務</b>填申請：選補助種類、填明細、附憑證與名冊。系統當場算出可補助金額與今年剩餘額度。</li><li><b>社長</b>線上簽核。</li><li><b>校友會秘書</b>初審資料與單據，有問題直接退回補件並寫明原因。</li><li><b>出納、會計、秘書長、理事長</b>依序線上簽核。</li><li>核准後，社團下載已套好簽章的費用報銷單，連同憑證正本<b>郵寄到校友會</b>，秘書回填已收到。</li><li><b>出納</b>匯款並登錄，社團看到「已撥款」。</li></ol></div>" +
+    return "<h2>兩邊各看到什麼</h2><div class='scroll'><table><tr><th></th><th><span class='side club'>社團端</span></th><th><span class='side hq'>校友會端</span></th></tr><tr><td>誰</td><td>社團財務、社長</td><td>秘書、出納、會計、秘書長、理事長</td></tr><tr><td>看得到</td><td>只有自己社團的申請單、額度與帳務</td><td>全部社團的申請單與額度；看不到社團內的帳</td></tr><tr><td>做什麼</td><td>送補助申請、社長簽核、補件、看進度、寄紙本</td><td>初審、簽核、收紙本、撥款、看各社團用了多少</td></tr><tr><td>參考</td><td>戈22 的費用報銷系統（社團內的報帳與收支）</td><td>校友會現行的補助審核與簽章流程</td></tr></table></div>" +
+      "<h2>流程說明</h2><div class='card'><ol><li><b>社團財務</b>填申請：選補助種類、填明細、附憑證與名冊。系統當場算出可補助金額與今年剩餘額度。</li><li><b>社長</b>線上簽核。</li><li><b>校友會秘書</b>初審資料與單據，有問題直接退回補件並寫明原因。</li><li><b>出納、會計、秘書長、理事長</b>依序線上簽核。</li><li>核准後，社團下載已套好簽章的費用報銷單，連同憑證正本<b>郵寄到校友會</b>，秘書回填已收到。</li><li><b>出納</b>匯款並登錄，社團看到「已撥款」。</li></ol></div>" +
       "<h2>和現在的做法比</h2><div class='scroll'><table><tr><th>現在</th><th>示意版</th></tr><tr><td>拍照用 Email 或 LINE 給秘書確認</td><td>線上送件，秘書在同一個畫面初審、退回</td></tr><tr><td>秘書人工對名冊算終身會員人數</td><td>系統依人數與規則算出可補助金額</td></tr><tr><td>每社每年的上限靠人記</td><td>系統記錄已核定與簽核中的金額，超過就不能申請</td></tr><tr><td>七個簽章用紙本傳</td><td>線上簽核，自動套進費用報銷單</td></tr><tr><td>進度要問秘書</td><td>社團隨時看得到卡在哪一關</td></tr></table></div>" +
       "<h2>示意版沒有做的</h2><div class='card'><ul><li>真正的登入與通知（正式版用 LINE 登入，並用 LINE 或 Email 通知下一位）</li><li>真正的檔案上傳與費用報銷單下載</li><li>和會員資料、會計系統的對接</li><li>紙本正本仍保留，是否改收電子憑證要看會計師</li></ul><p class='muted'>補助規則依「社團管理辦法」第十版與 2026 專案補助申請說明填入；指定捐款扣 5% 行政費是依秘書處的說明，細節待確認。終身會員人數、專案預算、捐款金額都是假的。</p><button type='button' class='btn ghost sm' data-act='reset'>把假資料恢復原樣</button></div>";
   }
@@ -328,7 +364,9 @@
     S.open = null;
     if (S.tab === "new" && S.role !== "fin") S.tab = "todo";
     if (S.tab === "todo") m.innerHTML = "<h2>待我處理</h2>" + listHtml(S.apps.filter(mine), "目前沒有要你處理的申請單。可以登出，換別的帳號看看別人的畫面。") + (S.role === "fin" ? "<p class='muted'>社團財務的工作是送件與補件；按「＋ 新增申請」試填一張。</p>" : "");
-    else if (S.tab === "all") m.innerHTML = "<h2>" + (ROLE[S.role].club ? esc(S.club) + " 的申請單" : "全部申請單") + "</h2>" + listHtml(visible(), "這個社團今年還沒有申請單。");
+    else if (S.tab === "all") m.innerHTML = "<h2>" + (ROLE[S.role].club ? esc(S.club) + " 向校友會的申請" : "全部社團的申請單") + "</h2>" + (ROLE[S.role].club ? "" : kpiHtml()) + listHtml(visible(), "這個社團今年還沒有申請單。");
+    else if (S.tab === "pay" && !ROLE[S.role].club) m.innerHTML = payHtml();
+    else if (S.tab === "ledger" && ROLE[S.role].club) m.innerHTML = ledgerHtml();
     else if (S.tab === "new") m.innerHTML = formHtml();
     else if (S.tab === "quota") m.innerHTML = quotaHtml();
     else m.innerHTML = helpHtml();
