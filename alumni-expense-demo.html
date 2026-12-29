@@ -32,8 +32,14 @@
   select, input, textarea, button { font: inherit; color: inherit; }
   select, input[type=text], input[type=number], input[type=date], textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; }
   textarea { min-height: 64px; }
-  .me { margin-left: auto; font-size: 14px; color: var(--text2); }
-  .me b { color: var(--ink); }
+  .me { font-size: 15px; color: var(--text2); flex: 1 1 240px; }
+  .me b { color: var(--ink); font-size: 17px; }
+  .acct { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin: 10px 0; }
+  .acct button { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px 14px; cursor: pointer; }
+  .acct button:hover { border-color: var(--brand); }
+  .acct button b { display: block; font-size: 17px; }
+  .acct button span { color: var(--text2); font-size: 13.5px; }
+  .btn.line, .btn.line:disabled { background: #06c755; border-color: #06c755; color: #fff; opacity: 1; }
   nav.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
   .tab { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 16px; cursor: pointer; font-weight: 700; font-size: 15px; }
   .tab.on { background: var(--brand); border-color: var(--brand); color: var(--bg); }
@@ -88,14 +94,10 @@
     <h1>社團補助申請與簽核</h1>
     <p class="sub">社團送件 → 社長簽核 → 秘書初審 → 出納、會計、秘書長、理事長簽核 → 收紙本正本 → 撥款</p>
   </header>
-  <div class="demo">示意版：請切換下面的「身分」體驗每個人看到的畫面
+  <div class="demo">示意版：用不同的示意帳號登入，體驗每個人看到的畫面
     <small>全部是假資料與假姓名。不會儲存、不會寄信、不會通知任何人，重新整理就回到原樣。金額與規則依社團管理辦法填入，僅供討論。</small>
   </div>
-  <div class="bar">
-    <div style="flex:1 1 200px"><label for="role">身分</label><select id="role"></select></div>
-    <div style="flex:1 1 160px" id="clubBox"><label for="club">社團</label><select id="club"></select></div>
-    <div class="me" id="me"></div>
-  </div>
+  <div class="bar" id="bar"></div>
   <nav class="tabs" id="tabs"></nav>
   <main id="main"></main>
 </div>
@@ -152,7 +154,7 @@
   ROLES.forEach(function (r) { ROLE[r.id] = r; });
   FLOW.forEach(function (f, i) { f.i = i; STEP[f.st] = f; });
 
-  var S = { role: "fin", club: "登山社", tab: "todo", open: null, apps: [], seq: 0, draft: null, ret: false };
+  var S = { user: false, role: "fin", club: "登山社", tab: "todo", open: null, apps: [], seq: 0, draft: null, ret: false };
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function money(n) { return "NT$ " + Math.round(n || 0).toLocaleString("en-US"); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -233,18 +235,21 @@
   }
   function toast(m) { var t = document.getElementById("toast"); t.innerHTML = "<div class='toast'>" + esc(m) + "</div>"; clearTimeout(toast.h); toast.h = setTimeout(function () { t.innerHTML = ""; }, 2600); }
 
+  function loginHtml() {
+    return "<h2>登入</h2><div class='card'><p>正式版用 LINE 登入。系統依校友會的幹部名單認出你是誰、屬於哪個社團、擔任什麼職務，<b>登入後直接看到自己該處理的事，不用自己選身分</b>。一個人兼任多個職務時，權限是各職務加起來。</p><p><button type='button' class='btn line' disabled>用 LINE 登入（正式版）</button></p></div>" +
+      "<h3>示意版請選一個帳號登入</h3><p class='muted'>建議照順序體驗：社團財務送件 → 社長 → 秘書 → 出納 → 會計 → 秘書長 → 理事長 → 秘書收紙本 → 出納撥款。</p><div class='acct'>" + ROLES.map(function (x) { return "<button type='button' data-login='" + x.id + "'><b>" + esc(x.who) + "</b><span>" + esc(x.club ? S.club + " " + x.name : x.name) + "</span></button>"; }).join("") + "</div>";
+  }
   function renderBar() {
-    var r = ROLE[S.role];
-    document.getElementById("role").innerHTML = ROLES.map(function (x) { return "<option value='" + x.id + "'" + (x.id === S.role ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("");
-    document.getElementById("club").innerHTML = GROUPS.map(function (g) { return "<optgroup label='" + esc(g[0]) + "'>" + g[1].map(function (c) { return "<option" + (c === S.club ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</optgroup>"; }).join("");
-    document.getElementById("clubBox").style.display = r.club ? "" : "none";
-    document.getElementById("me").innerHTML = "你現在是 <b>" + esc(r.club ? S.club + " " + r.name : r.name) + "</b>（" + esc(who()) + "）";
+    var r = ROLE[S.role], bar = document.getElementById("bar");
+    bar.style.display = S.user ? "" : "none";
+    if (!S.user) { document.getElementById("tabs").innerHTML = ""; return; }
+    bar.innerHTML = "<div class='me'>已登入　<b>" + esc(who()) + "</b><br>" + esc(r.club ? S.club + " " + r.name : r.name) + "</div><button type='button' class='btn ghost sm' data-act='logout'>登出，換一個帳號</button>";
     var n = S.apps.filter(mine).length, tabs = [["todo", "待我處理" + (n ? "<span class='n'>" + n + "</span>" : "")], ["all", r.club ? "本社申請單" : "全部申請單"]];
     if (S.role === "fin") tabs.push(["new", "＋ 新增申請"]);
     tabs.push(["quota", r.club ? "本社額度" : "各社團額度"]); tabs.push(["help", "流程說明"]);
     document.getElementById("tabs").innerHTML = tabs.map(function (t) { return "<button type='button' class='tab" + (S.tab === t[0] && !S.open ? " on" : "") + "' data-tab='" + t[0] + "'>" + t[1] + "</button>"; }).join("");
   }
-  function who() { var r = ROLE[S.role]; if (!r.club) return r.who; if (S.club === "登山社") return r.who; return S.club + (S.role === "fin" ? "財務" : "社長"); }
+  function who() { return ROLE[S.role].who; }
   function listHtml(L, empty) {
     if (!L.length) return "<div class='card muted'>" + empty + "</div>";
     return L.map(function (a) { var s = stText(a); return "<div class='card item' data-open='" + a.no + "'><div class='row'><span class='t'>" + esc(a.title) + "</span><span class='st " + s[1] + "'>" + s[0] + "</span><span class='amt'>" + money(a.grant) + "</span></div><div class='m'>" + esc(a.no) + "　" + esc(a.club) + "　" + TYPES[a.type].name + "　活動日 " + esc(a.date) + "</div></div>"; }).join("");
@@ -312,22 +317,23 @@
   function helpHtml() {
     return "<h2>流程說明</h2><div class='card'><ol><li><b>社團財務</b>填申請：選補助種類、填明細、附憑證與名冊。系統當場算出可補助金額與今年剩餘額度。</li><li><b>社長</b>線上簽核。</li><li><b>校友會秘書</b>初審資料與單據，有問題直接退回補件並寫明原因。</li><li><b>出納、會計、秘書長、理事長</b>依序線上簽核。</li><li>核准後，社團下載已套好簽章的費用報銷單，連同憑證正本<b>郵寄到校友會</b>，秘書回填已收到。</li><li><b>出納</b>匯款並登錄，社團看到「已撥款」。</li></ol></div>" +
       "<h2>和現在的做法比</h2><div class='scroll'><table><tr><th>現在</th><th>示意版</th></tr><tr><td>拍照用 Email 或 LINE 給秘書確認</td><td>線上送件，秘書在同一個畫面初審、退回</td></tr><tr><td>秘書人工對名冊算終身會員人數</td><td>系統依人數與規則算出可補助金額</td></tr><tr><td>每社每年的上限靠人記</td><td>系統記錄已核定與簽核中的金額，超過就不能申請</td></tr><tr><td>七個簽章用紙本傳</td><td>線上簽核，自動套進費用報銷單</td></tr><tr><td>進度要問秘書</td><td>社團隨時看得到卡在哪一關</td></tr></table></div>" +
-      "<h2>示意版沒有做的</h2><div class='card'><ul><li>登入、通知（正式版可用 LINE 或 Email 通知下一位）</li><li>真正的檔案上傳與費用報銷單下載</li><li>和會員資料、會計系統的對接</li><li>紙本正本仍保留，是否改收電子憑證要看會計師</li></ul><p class='muted'>補助規則依「社團管理辦法」第十版與 2026 專案補助申請說明填入；指定捐款扣 5% 行政費是依秘書處的說明，細節待確認。終身會員人數、專案預算、捐款金額都是假的。</p><button type='button' class='btn ghost sm' data-act='reset'>把假資料恢復原樣</button></div>";
+      "<h2>示意版沒有做的</h2><div class='card'><ul><li>真正的登入與通知（正式版用 LINE 登入，並用 LINE 或 Email 通知下一位）</li><li>真正的檔案上傳與費用報銷單下載</li><li>和會員資料、會計系統的對接</li><li>紙本正本仍保留，是否改收電子憑證要看會計師</li></ul><p class='muted'>補助規則依「社團管理辦法」第十版與 2026 專案補助申請說明填入；指定捐款扣 5% 行政費是依秘書處的說明，細節待確認。終身會員人數、專案預算、捐款金額都是假的。</p><button type='button' class='btn ghost sm' data-act='reset'>把假資料恢復原樣</button></div>";
   }
   function render() {
     renderBar();
-    var m = document.getElementById("main"), a = S.open && S.apps.filter(function (x) { return x.no === S.open; })[0];
+    var m = document.getElementById("main");
+    if (!S.user) { m.innerHTML = loginHtml(); return; }
+    var a = S.open && S.apps.filter(function (x) { return x.no === S.open; })[0];
     if (a) { m.innerHTML = detailHtml(a); return; }
     S.open = null;
     if (S.tab === "new" && S.role !== "fin") S.tab = "todo";
-    if (S.tab === "todo") m.innerHTML = "<h2>待我處理</h2>" + listHtml(S.apps.filter(mine), "目前沒有要你處理的申請單。可以切換上面的身分看看別人的畫面。") + (S.role === "fin" ? "<p class='muted'>社團財務的工作是送件與補件；按「＋ 新增申請」試填一張。</p>" : "");
+    if (S.tab === "todo") m.innerHTML = "<h2>待我處理</h2>" + listHtml(S.apps.filter(mine), "目前沒有要你處理的申請單。可以登出，換別的帳號看看別人的畫面。") + (S.role === "fin" ? "<p class='muted'>社團財務的工作是送件與補件；按「＋ 新增申請」試填一張。</p>" : "");
     else if (S.tab === "all") m.innerHTML = "<h2>" + (ROLE[S.role].club ? esc(S.club) + " 的申請單" : "全部申請單") + "</h2>" + listHtml(visible(), "這個社團今年還沒有申請單。");
     else if (S.tab === "new") m.innerHTML = formHtml();
     else if (S.tab === "quota") m.innerHTML = quotaHtml();
     else m.innerHTML = helpHtml();
   }
-  document.getElementById("role").addEventListener("change", function (e) { S.role = e.target.value; S.open = null; S.draft = null; S.ret = false; S.tab = "todo"; render(); });
-  document.getElementById("club").addEventListener("change", function (e) { S.club = e.target.value; S.open = null; S.draft = null; S.tab = "todo"; render(); });
+  document.getElementById("bar").addEventListener("click", function (e) { if (!e.target.closest("[data-act=logout]")) return; S.user = false; S.open = null; S.draft = null; S.ret = false; render(); window.scrollTo(0, 0); });
   document.getElementById("tabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (!b) return; S.tab = b.getAttribute("data-tab"); S.open = null; S.ret = false; render(); window.scrollTo(0, 0); });
   var main = document.getElementById("main");
   main.addEventListener("input", function (e) {
@@ -344,6 +350,7 @@
     else if (t.dataset.file) { var i = d.files.indexOf(t.dataset.file); if (t.checked && i < 0) d.files.push(t.dataset.file); if (!t.checked && i >= 0) d.files.splice(i, 1); }
   });
   main.addEventListener("click", function (e) {
+    var lg = e.target.closest("[data-login]"); if (lg) { S.role = lg.getAttribute("data-login"); S.user = true; S.tab = "todo"; S.open = null; render(); window.scrollTo(0, 0); return toast("已登入：" + who() + "（" + ROLE[S.role].name + "）"); }
     var o = e.target.closest("[data-open]"); if (o) { S.open = o.getAttribute("data-open"); S.ret = false; render(); window.scrollTo(0, 0); return; }
     var b = e.target.closest("[data-act]"); if (!b) return;
     var act = b.getAttribute("data-act"), a = S.open && S.apps.filter(function (x) { return x.no === S.open; })[0], me = { who: who(), role: ROLE[S.role].name, t: stamp() };
@@ -360,7 +367,7 @@
       var c = calc(d, null), miss = T.needs.filter(function (n) { return d.files.indexOf(n) < 0; }), err = !d.title.trim() ? "請填活動或專案名稱" : !d.date ? "請選活動日期" : c.total <= 0 ? "請至少填一筆費用明細" : miss.length ? "還缺附件：" + miss.join("、") : c.grant <= 0 ? "可補助金額是 0，不能送出（看「系統試算」的原因）" : "";
       if (err) { if (!d.items.length) d.items = [{ d: "", amt: "" }]; render(); return toast(err); }
       S.seq++; d.no = "A" + YEAR + "-" + ("00" + S.seq).slice(-3); d.status = "lead"; d.grant = c.grant; d.leader = S.club === "登山社" ? "陳大明" : S.club + "社長"; d.log = [{ who: me.who, role: me.role, act: "送出申請", t: me.t }];
-      S.apps.unshift(d); S.draft = null; S.open = d.no; render(); window.scrollTo(0, 0); toast("已送出 " + d.no + "。把身分切到「社長」就能簽核");
+      S.apps.unshift(d); S.draft = null; S.open = d.no; render(); window.scrollTo(0, 0); toast("已送出 " + d.no + "。登出後用社長陳大明的帳號登入就能簽核");
     }
   });
   init(); render();
