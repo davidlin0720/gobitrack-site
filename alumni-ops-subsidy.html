@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>社團經營補助申請（示意版）</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="alumni-demo.css?v=3">
+<style>
+  .side.conv { background: var(--gold); } .bar.conv { border-left: 6px solid var(--gold); }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin: 10px 0; }
+  .flow div { flex: 1 1 150px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+  .flow div b { display: block; font-size: 15.5px; } .flow div span { color: var(--text2); }
+  .flow div.c { border-top: 5px solid var(--ok); } .flow div.s { border-top: 5px solid var(--bad); }
+  .flow div.g { border-top: 5px solid var(--gold); } .flow div.h { border-top: 5px solid var(--new); }
+  .checks { list-style: none; padding: 0; margin: 6px 0; }
+  .checks li { padding: 5px 0 5px 28px; position: relative; border-top: 1px solid var(--line); font-size: 14.5px; }
+  .checks li:first-child { border-top: 0; }
+  .checks li:before { position: absolute; left: 2px; top: 4px; font-weight: 700; }
+  .checks li.ok:before { content: "✓"; color: var(--ok); } .checks li.no:before { content: "✗"; color: var(--bad); }
+  .checks li.no { color: var(--bad); } .checks li small { display: block; color: var(--text2); }
+  .sticky { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0; border-top: 2px solid var(--brand); margin-top: 16px; z-index: 5; }
+  td input[type=text], td input[type=number], td input[type=date] { padding: 4px 8px; min-width: 70px; }
+  .x { border: 0; background: transparent; color: var(--bad); cursor: pointer; font-weight: 700; font-size: 16px; }
+  .fname { font-size: 13.5px; color: var(--ok); font-weight: 700; }
+  .back { border-left: 6px solid var(--bad); }
+  input[type=email] { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">政大 EMBA 校友會　社團經營補助</div>
+    <h1>社團經營補助申請</h1>
+    <p class="sub">社團填表 → 系統檢查資料是否齊全 → 所屬組別的召集人同意 → 校友會秘書處受理。</p>
+    <p class="toplinks"><a href="alumni-expense-demo.html">‹ 入口與流程圖</a></p>
+  </header>
+  <div class="demo">示意版：選一個示意帳號登入
+    <small>全部是假資料與假姓名，不會寄信、不會通知任何人，選的檔案也不會上傳。資料只存在你這台電腦的瀏覽器裡。</small>
+  </div>
+  <div class="bar" id="bar"></div>
+  <nav class="tabs" id="tabs"></nav>
+  <main id="main"></main>
+</div>
+<script>
+(function () {
+  "use strict";
+  var KEY = "alumniOpsSubsidyV1", RATE = 500, CAP = 30000, FEE = 15;
+  var YEAR = new Date().getFullYear();
+  var GROUPS = [
+    ["樂動組", ["九九社", "天使隊", "Lady Golf", "自行車社", "重機社", "籃球社", "壁球社", "匹克球社"]],
+    ["樂活組", ["登山社", "露營社", "玩水社", "龍舟社", "太極拳社", "羽球社", "壘球社", "桌球社", "保齡球社"]],
+    ["品味生活組", ["攝影社", "品酒社", "玩樂社", "寵愛社", "書法社", "合唱團", "星星社"]],
+    ["終身學習組", ["華山論劍社", "學姐社", "投資理財社", "書顏社", "生醫平台社", "政保社"]],
+    ["海外交流組", ["上海分舵", "華南分舵"]]
+  ];
+  var GROUP_OF = {}, CLUB_IDX = {}, ci = 0;
+  GROUPS.forEach(function (g) { g[1].forEach(function (c) { GROUP_OF[c] = g[0]; CLUB_IDX[c] = ci++; }); });
+
+  // 假的會籍表：正式版由秘書處的「姓名與會籍」名單比對
+  var SUR = "陳林黃張李王吳劉蔡楊許鄭謝郭洪曾邱廖賴周".split("");
+  var GIV = ["小華", "小美", "大明", "小安", "阿德", "小芳", "大同", "小玉", "阿強", "小青"];
+  var TRACK = ["企管組", "科技組", "國際金融組", "全球營運組", "文科資創組", "生技醫療組"];
+  var NAMES = [], MEMBER = {};
+  GIV.forEach(function (g, j) { SUR.forEach(function (s, i) { var n = s + g; NAMES.push(n); MEMBER[n] = (i * 7 + j * 3) % 6 === 5 ? "基本會員" : "終身會員"; }); });
+  function sampleRoster(club) {
+    var k = CLUB_IDX[club] || 0, cnt = 18 + (k * 7) % 45, out = [];
+    for (var i = 0; i < cnt; i++) { var x = (k * 11 + i) % NAMES.length; out.push({ n: NAMES[x], g: String(98 + (x % 16)), t: TRACK[x % TRACK.length] }); }
+    return out;
+  }
+
+  var ACCTS = [
+    { id: "c1", kind: "club", club: "九九社", who: "王小美", title: "財務長", lead: "陳大明" },
+    { id: "c2", kind: "club", club: "登山社", who: "林小安", title: "財務長", lead: "黃阿德" },
+    { id: "c3", kind: "club", club: "攝影社", who: "張小芳", title: "財務長", lead: "李大同" }
+  ];
+  GROUPS.forEach(function (g, i) { ACCTS.push({ id: "g" + i, kind: "conv", group: g[0], who: g[0] + "召集人", title: "組召集人" }); });
+  ACCTS.push({ id: "s", kind: "sec", who: "秘書處秘書", title: "校友會秘書處" });
+
+  var ST = { draft: ["草稿", ""], group: ["待組召集人同意", "go"], sec: ["待秘書處受理", "go"], done: ["秘書處已受理", "ok"], back: ["退回補件", "bad"] };
+  var state, me = null, tab = "list", openId = null;
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function money(n) { return "$" + Number(n || 0).toLocaleString("en-US"); }
+  function now() { var d = new Date(); function p(x) { return (x < 10 ? "0" : "") + x; } return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
+  function today() { return now().slice(0, 10); }
+  function $(id) { return document.getElementById(id); }
+  function toast(t) { var e = document.createElement("div"); e.className = "toast"; e.textContent = t; document.body.appendChild(e); setTimeout(function () { e.remove(); }, 2600); }
+
+  function blank(club, acct) {
+    return { id: "A" + Date.now().toString(36), club: club, group: GROUP_OF[club], year: YEAR, status: "draft", log: [],
+      f: { req: acct ? acct.who : "", fin: acct ? acct.who : "", lead: acct ? acct.lead : "", roster: [], amount: "", rc: [{ d: "", t: "", a: "", ok: false, file: "" }],
+        plan: "", report: "", accName: acct ? acct.who : "", bank: "", branch: "", accNo: "", email: "", agree: false } };
+  }
+  function filled(club, fin, lead) {
+    var a = blank(club, { who: fin, lead: lead }), r = sampleRoster(club);
+    a.f.roster = r; var lim = limit(a);
+    a.f.amount = lim;
+    a.f.rc = [{ d: YEAR + "-01-01", t: "例行活動場地費", a: Math.ceil(lim * 0.6), ok: true, file: "場地費發票.jpg" }, { d: YEAR + "-01-01", t: "社團活動餐費", a: Math.ceil(lim * 0.45), ok: true, file: "餐費收據.jpg" }];
+    a.f.plan = club + "_年度計畫與預算.pdf"; a.f.report = club + "_活動執行與收支報告.pdf";
+    a.f.bank = "玉山銀行"; a.f.branch = "木柵分行"; a.f.accNo = "0000-000-000000"; a.f.email = "demo@example.com"; a.f.agree = true;
+    return a;
+  }
+  function seed() {
+    var a = filled("自行車社", "吳小玉", "劉阿強"); a.id = "A-seed1"; a.status = "group"; a.log = [{ t: now(), who: "吳小玉（自行車社財務長）", x: "檢核通過，送出申請" }];
+    var b = filled("露營社", "蔡小青", "楊小華"); b.id = "A-seed2"; b.status = "sec"; b.log = [{ t: now(), who: "蔡小青（露營社財務長）", x: "檢核通過，送出申請" }, { t: now(), who: "樂活組召集人", x: "同意，轉送秘書處" }];
+    return { apps: [a, b], user: null };
+  }
+  function load() { try { state = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch (e) { state = seed(); } me = ACCTS.filter(function (x) { return x.id === state.user; })[0] || null; }
+  function save() { state.user = me ? me.id : null; localStorage.setItem(KEY, JSON.stringify(state)); }
+  function app(id) { return state.apps.filter(function (a) { return a.id === id; })[0]; }
+
+  // ---------- 試算與檢核 ----------
+  function lifeCount(a) { var seen = {}; return a.f.roster.filter(function (r) { var n = (r.n || "").trim(); if (!n || seen[n]) return false; seen[n] = 1; return MEMBER[n] === "終身會員"; }).length; }
+  function limit(a) { return Math.min(lifeCount(a) * RATE, CAP); }
+  function rcSum(a) { return a.f.rc.reduce(function (s, r) { return s + (Number(r.a) || 0); }, 0); }
+  function fee(a) { return a.f.bank && a.f.bank.indexOf("玉山") < 0 ? FEE : 0; }
+  function checks(a) {
+    var f = a.f, L = [], names = f.roster.map(function (r) { return (r.n || "").trim(); }), dup = names.filter(function (n, i) { return n && names.indexOf(n) !== i; });
+    var other = state.apps.filter(function (x) { return x.id !== a.id && x.club === a.club && x.year === a.year && x.status !== "draft"; })[0];
+    var life = lifeCount(a), lim = limit(a), amt = Number(f.amount) || 0, sum = rcSum(a);
+    function add(ok, t, h) { L.push({ ok: !!ok, t: t, h: h || "" }); }
+    add(!other, "本年度尚未申請過", other ? "每個社團每年只能申請一次，" + a.year + " 年已有一張申請單。" : "");
+    add(today() <= a.year + "-11-30", "在申請期限內（" + a.year + " 年 11 月 30 日前）");
+    add(f.req.trim() && f.fin.trim() && f.lead.trim(), "請款人、財務長、社長姓名都已填");
+    add(MEMBER[f.lead.trim()] === "終身會員", "社長具校友會終身會員資格", f.lead.trim() ? "會籍比對結果：" + (MEMBER[f.lead.trim()] || "查無會籍") : "");
+    add(f.roster.length > 0 && f.roster.every(function (r) { return (r.n || "").trim() && (r.g || "").trim() && (r.t || "").trim(); }) && !dup.length, "社員名冊每一列的姓名、級別、組別都齊全，沒有重複", dup.length ? "重複的姓名：" + dup.join("、") : (f.roster.length ? "" : "名冊還是空的。"));
+    add(life > 0, "名冊內有終身會員（補助只算終身會員）", "目前比對到 " + life + " 位終身會員，可申請上限 " + money(lim) + "。");
+    add(amt > 0 && amt <= lim, "申請金額大於 0，且不超過可申請上限", amt > lim ? "申請 " + money(amt) + " 超過上限 " + money(lim) + "。" : "");
+    add(f.rc.length > 0 && f.rc.every(function (r) { return r.d && (r.t || "").trim() && Number(r.a) > 0 && r.file; }), "每張憑證都有日期、說明、金額與照片");
+    add(f.rc.length > 0 && f.rc.every(function (r) { return r.ok; }), "每張憑證都確認抬頭與統一編號正確");
+    add(sum >= amt && amt > 0, "憑證合計不低於申請金額", "憑證合計 " + money(sum) + "，申請 " + money(amt) + "。");
+    add(f.plan, "已附年度計畫與預算");
+    add(f.report, "已附活動執行與年度收支報告");
+    add(f.accName.trim() && f.bank.trim() && f.branch.trim() && f.accNo.trim() && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim()), "匯款資料齊全（戶名、銀行、分行、帳號、Email）");
+    add(f.accName.trim() && f.accName.trim() === f.fin.trim(), "匯款戶名與財務長是同一人");
+    add(f.agree, "已勾選確認聲明");
+    return L;
+  }
+  function checksHtml(a) {
+    var L = checks(a), bad = L.filter(function (c) { return !c.ok; }).length;
+    return "<p>" + (bad ? "<span class='warn'>還有 " + bad + " 項未完成，補齊後才能送出。</span>" : "<span class='chk'>" + L.length + " 項檢核全部通過，可以送出。</span>") + "</p><ul class='checks'>" +
+      L.map(function (c) { return "<li class='" + (c.ok ? "ok" : "no") + "'>" + esc(c.t) + (c.h ? "<small>" + esc(c.h) + "</small>" : "") + "</li>"; }).join("") + "</ul>";
+  }
+  function calcHtml(a) {
+    var life = lifeCount(a), raw = life * RATE;
+    return "終身會員 <b>" + life + "</b> 位 × " + money(RATE) + " = " + money(raw) + (raw > CAP ? "，超過每年上限" : "") + "　→　可申請上限 <b class='big'>" + money(limit(a)) + "</b>" +
+      "<div class='muted'>名冊共 " + a.f.roster.length + " 列。會籍由系統比對秘書處的名單，社團不用自己填。</div>";
+  }
+  function memTag(n) { n = (n || "").trim(); if (!n) return ""; var m = MEMBER[n]; return m === "終身會員" ? "<span class='st ok'>終身會員</span>" : m ? "<span class='st'>" + m + "</span>" : "<span class='st bad'>查無會籍</span>"; }
+
+  // ---------- 畫面 ----------
+  function flowHtml() {
+    return "<div class='flow'><div class='c'><b>1 社團填表</b><span>財務長填申請資料、社員名冊、憑證與匯款資料</span></div><div class='s'><b>2 系統檢核</b><span>15 項都通過才送得出去，缺什麼當場告訴你</span></div><div class='g'><b>3 組召集人同意</b><span>例如九九社屬於樂動組，先到樂動組召集人</span></div><div class='h'><b>4 秘書處受理</b><span>召集人同意後才到校友會秘書處</span></div></div>";
+  }
+  function loginHtml() {
+    function btns(kind) { return ACCTS.filter(function (x) { return x.kind === kind; }).map(function (x) { return "<button type='button' data-login='" + x.id + "'><b>" + esc(x.who) + "</b><span>" + esc(x.kind === "club" ? x.club + "（" + GROUP_OF[x.club] + "）" + x.title : x.title) + "</span></button>"; }).join(""); }
+    return "<h2>流程</h2>" + flowHtml() + "<p class='muted'>秘書處受理之後，接回校友會原本的流程：出納、會計、秘書長、理事長簽核，社團郵寄正本，撥款。</p>" +
+      "<h2>登入</h2><div class='card'><p>正式版用 LINE 登入，系統依幹部名單認出你是哪個社團的幹部、哪一組的召集人，<b>不用自己選身分</b>。</p><p><button type='button' class='btn line' disabled>用 LINE 登入（正式版）</button></p></div>" +
+      "<h2>示意版請選一個帳號</h2><div class='card'><h3 style='margin-top:0'><span class='side club'>社團</span>填申請表</h3><div class='acct'>" + btns("club") + "</div>" +
+      "<h3><span class='side conv'>組別</span>同意自己組內社團的申請</h3><div class='acct'>" + btns("conv") + "</div>" +
+      "<h3><span class='side hq'>校友會</span>秘書處受理</h3><div class='acct'>" + btns("sec") + "</div>" +
+      "<p class='muted'>建議順序：九九社財務長填表送出 → 樂動組召集人同意 → 秘書處秘書受理。已經放了兩張示範單（自行車社、露營社）。</p></div>";
+  }
+  function visible() {
+    if (me.kind === "club") return state.apps.filter(function (a) { return a.club === me.club; });
+    if (me.kind === "conv") return state.apps.filter(function (a) { return a.group === me.group && a.status !== "draft"; });
+    return state.apps.filter(function (a) { return a.status === "sec" || a.status === "done" || a.log.some(function (l) { return l.sec; }); });
+  }
+  function todo() {
+    return visible().filter(function (a) { return me.kind === "club" ? (a.status === "draft" || a.status === "back") : me.kind === "conv" ? a.status === "group" : a.status === "sec"; });
+  }
+  function renderBar() {
+    var b = $("bar"), t = $("tabs");
+    if (!me) { b.className = "bar"; b.innerHTML = "<div class='me'>尚未登入</div>"; t.innerHTML = ""; return; }
+    var side = me.kind === "club" ? "club" : me.kind === "conv" ? "conv" : "hq";
+    b.className = "bar " + side;
+    b.innerHTML = "<div class='me'><span class='side " + side + "'>" + (me.kind === "club" ? "社團" : me.kind === "conv" ? "組別" : "校友會") + "</span><b>" + esc(me.who) + "</b>　" + esc(me.kind === "club" ? me.club + "（" + GROUP_OF[me.club] + "）" + me.title : me.title) + "</div>" +
+      "<button type='button' class='btn ghost sm' data-act='logout'>登出</button><button type='button' class='btn ghost sm' data-act='reset'>重設示範資料</button>";
+    var n = todo().length;
+    t.innerHTML = "<button type='button' class='tab " + (tab === "todo" ? "on" : "") + "' data-tab='todo'>" + (me.kind === "club" ? "要我處理" : me.kind === "conv" ? "待我同意" : "待受理") + (n ? "<span class='n'>" + n + "</span>" : "") + "</button>" +
+      "<button type='button' class='tab " + (tab === "list" ? "on" : "") + "' data-tab='list'>" + (me.kind === "club" ? "本社的申請" : me.kind === "conv" ? me.group + "全部" : "全部社團") + "</button>" +
+      (me.kind !== "club" ? "<button type='button' class='tab " + (tab === "over" ? "on" : "") + "' data-tab='over'>" + (me.kind === "conv" ? "組內社團一覽" : "各組一覽") + "</button>" : "");
+  }
+  function listHtml(L, empty) {
+    if (!L.length) return "<div class='card muted'>" + empty + "</div>";
+    return L.map(function (a) { var s = ST[a.status]; return "<div class='card item' data-open='" + a.id + "'><div class='row'><div><div class='t'>" + esc(a.club) + "　" + a.year + " 年社團經營補助</div><div class='m'>" + esc(a.group) + "　終身會員 " + lifeCount(a) + " 位" + (a.log.length ? "　最後異動 " + esc(a.log[a.log.length - 1].t) : "") + "</div></div><span class='st " + s[1] + "'>" + s[0] + "</span><span class='amt'>" + money(a.f.amount) + "</span></div></div>"; }).join("");
+  }
+  function overHtml() {
+    var G = me.kind === "conv" ? GROUPS.filter(function (g) { return g[0] === me.group; }) : GROUPS;
+    return G.map(function (g) {
+      return "<h2>" + g[0] + "（" + g[1].length + " 個社團）</h2><div class='scroll'><table><tr><th>社團</th><th>" + YEAR + " 年經營補助</th><th class='r'>申請金額</th></tr>" + g[1].map(function (c) {
+        var a = state.apps.filter(function (x) { return x.club === c && x.year === YEAR && x.status !== "draft"; })[0];
+        return "<tr><td>" + esc(c) + "</td><td>" + (a ? "<span class='st " + ST[a.status][1] + "'>" + ST[a.status][0] + "</span>" : "<span class='muted'>尚未申請</span>") + "</td><td class='r'>" + (a ? money(a.f.amount) : "—") + "</td></tr>";
+      }).join("") + "</table></div>";
+    }).join("");
+  }
+  function stepsHtml(a) {
+    var order = ["draft", "group", "sec", "done"], i = order.indexOf(a.status === "back" ? "draft" : a.status), T = ["社團填表與系統檢核", a.group + "召集人同意", "秘書處受理", "接校友會簽核與撥款"];
+    return "<div class='steps'>" + T.map(function (t, k) { return "<span class='step " + (k < i ? "done" : k === i ? "now" : "") + "'>" + (k + 1) + " " + esc(t) + "</span>"; }).join("") + "</div>";
+  }
+  function logHtml(a) {
+    return a.log.length ? "<h3>處理紀錄</h3><div class='scroll'><table>" + a.log.map(function (l) { return "<tr><td style='white-space:nowrap'>" + esc(l.t) + "</td><td>" + esc(l.who) + "</td><td>" + esc(l.x) + (l.note ? "<div class='muted'>" + esc(l.note) + "</div>" : "") + "</td></tr>"; }).join("") + "</table></div>" : "";
+  }
+  function backNote(a) { var l = a.log[a.log.length - 1]; return a.status === "back" && l ? "<div class='card back'><b class='warn'>" + esc(l.who) + " 退回補件</b><div>" + esc(l.note || "") + "</div></div>" : ""; }
+
+  function formHtml(a) {
+    var f = a.f;
+    function inp(k, label, type, ph) { return "<label class='field'><span>" + label + "</span><input type='" + (type || "text") + "' data-f='" + k + "' value='" + esc(f[k]) + "' placeholder='" + esc(ph || "") + "'></label>"; }
+    function file(k, label) { return "<div class='field'><span>" + label + "</span>" + (f[k] ? "<span class='fname'>✓ " + esc(f[k]) + "</span> <button type='button' class='btn ghost sm' data-clear='" + k + "'>重選</button>" : "<input type='file' data-file='" + k + "'>") + "</div>"; }
+    return "<p><button type='button' class='btn ghost sm' data-act='close'>‹ 回列表</button></p>" + backNote(a) +
+      "<h2>" + esc(a.club) + "　" + a.year + " 年社團經營補助申請</h2>" + stepsHtml(a) +
+      "<div class='card'><h3 style='margin-top:0'>1 基本資料</h3><div class='grid2'><div class='field'><span>社團（依登入帳號帶入）</span><b>" + esc(a.club) + "</b></div><div class='field'><span>所屬組別（送出後先到這一組的召集人）</span><b>" + esc(a.group) + "</b></div></div>" +
+      "<div class='grid2'>" + inp("req", "請款人") + inp("fin", "社團財務長") + "</div><div class='grid2'>" + inp("lead", "社長（須為終身會員）") + "<div class='field'><span>社長會籍（系統比對）</span><span id='leadTag'>" + memTag(f.lead) + "</span></div></div></div>" +
+
+      "<div class='card'><h3 style='margin-top:0'>2 社員名冊</h3><p class='muted'>對應附表二。填姓名、級別、組別；誰是終身會員由系統比對。</p>" +
+      "<p><button type='button' class='btn ghost sm' data-act='sample'>載入示範名冊</button> <button type='button' class='btn ghost sm' data-act='addrow'>新增一列</button> <button type='button' class='btn ghost sm' data-act='clearroster'>清空</button></p>" +
+      "<details><summary>從 Excel 貼上</summary><p class='muted'>從 Excel 複製「姓名、級別、組別」三欄貼在這裡，一人一列。</p><textarea id='paste' placeholder='王小美&#9;108&#9;企管組'></textarea><p><button type='button' class='btn sm' data-act='paste'>匯入到名冊</button></p></details>" +
+      "<div class='scroll' style='max-height:320px;overflow-y:auto'><table><tr><th>#</th><th>姓名</th><th>級別</th><th>組別</th><th>會籍</th><th></th></tr>" +
+      f.roster.map(function (r, i) { return "<tr><td>" + (i + 1) + "</td><td><input type='text' data-r='" + i + "' data-k='n' value='" + esc(r.n) + "'></td><td><input type='text' data-r='" + i + "' data-k='g' value='" + esc(r.g) + "'></td><td><input type='text' data-r='" + i + "' data-k='t' value='" + esc(r.t) + "'></td><td id='ms" + i + "'>" + memTag(r.n) + "</td><td><button type='button' class='x' data-delrow='" + i + "' title='刪除'>×</button></td></tr>"; }).join("") +
+      "</table></div><div class='calc' id='calc'>" + calcHtml(a) + "</div></div>" +
+
+      "<div class='card'><h3 style='margin-top:0'>3 申請金額與憑證</h3><div class='grid2'>" + inp("amount", "申請金額（不超過可申請上限）", "number") + "<div class='field'><span>&nbsp;</span><button type='button' class='btn ghost sm' data-act='max'>填入上限</button></div></div>" +
+      "<p class='muted'>對應附表一的憑證黏存。發票或收據抬頭：社團法人中華民國政大經營管理協會，統一編號 48901768。</p>" +
+      "<div class='scroll'><table><tr><th>日期</th><th>說明</th><th>金額</th><th>照片</th><th>抬頭統編正確</th><th></th></tr>" +
+      f.rc.map(function (r, i) { return "<tr><td><input type='date' data-v='" + i + "' data-k='d' value='" + esc(r.d) + "'></td><td><input type='text' data-v='" + i + "' data-k='t' value='" + esc(r.t) + "'></td><td><input type='number' data-v='" + i + "' data-k='a' value='" + esc(r.a) + "'></td><td>" + (r.file ? "<span class='fname'>✓ " + esc(r.file) + "</span>" : "<input type='file' accept='image/*,.pdf' data-vfile='" + i + "'>") + "</td><td><input type='checkbox' data-v='" + i + "' data-k='ok'" + (r.ok ? " checked" : "") + "></td><td><button type='button' class='x' data-delrc='" + i + "' title='刪除'>×</button></td></tr>"; }).join("") +
+      "</table></div><p><button type='button' class='btn ghost sm' data-act='addrc'>新增一張憑證</button>　<span id='rcsum' class='muted'></span></p></div>" +
+
+      "<div class='card'><h3 style='margin-top:0'>4 附件</h3><p class='muted'>社團管理辦法第十三條：申請時要附最新年度的計畫、預算、活動執行與年度收支報告。</p><div class='grid2'>" + file("plan", "年度計畫與預算") + file("report", "活動執行與年度收支報告") + "</div></div>" +
+
+      "<div class='card'><h3 style='margin-top:0'>5 匯款資料</h3><p class='muted'>補助只用匯款，戶名必須是社團財務長本人。校友會是玉山銀行帳戶，匯到其他銀行另計匯費 " + FEE + " 元。</p><div class='grid2'>" + inp("accName", "戶名") + inp("bank", "銀行名稱", "text", "例如 玉山銀行") + "</div><div class='grid2'>" + inp("branch", "分行名稱") + inp("accNo", "帳號") + "</div><div class='grid2'>" + inp("email", "Email", "email") + "<div class='field'><span>匯費</span><b id='fee'></b></div></div></div>" +
+
+      "<div class='card'><label><input type='checkbox' data-f='agree'" + (f.agree ? " checked" : "") + "> 以上資料屬實，已經社長同意提出申請；秘書處受理後，會把報銷單正本與憑證正本郵寄到校友會。</label></div>" +
+
+      "<div class='card'><h3 style='margin-top:0'>系統檢核</h3><div id='checks'></div></div>" +
+      "<div class='sticky'><button type='button' class='btn' id='send' data-act='send'>送出，交給" + esc(a.group) + "召集人</button> <button type='button' class='btn ghost' data-act='savedraft'>存成草稿</button> <span id='sendhint' class='muted'></span></div>";
+  }
+  function live(a) {
+    var L = checks(a), bad = L.filter(function (c) { return !c.ok; }).length;
+    if ($("checks")) $("checks").innerHTML = checksHtml(a);
+    if ($("calc")) $("calc").innerHTML = calcHtml(a);
+    if ($("leadTag")) $("leadTag").innerHTML = memTag(a.f.lead);
+    if ($("rcsum")) $("rcsum").textContent = "憑證合計 " + money(rcSum(a));
+    if ($("fee")) $("fee").textContent = a.f.bank.trim() ? (fee(a) ? money(fee(a)) + "（非玉山銀行）" : "免匯費（玉山銀行）") : "填銀行名稱後自動判斷";
+    a.f.roster.forEach(function (r, i) { var e = $("ms" + i); if (e) e.innerHTML = memTag(r.n); });
+    if ($("send")) { $("send").disabled = bad > 0; $("sendhint").textContent = bad ? "還有 " + bad + " 項未完成" : "資料齊全，可以送出"; }
+  }
+  function viewHtml(a) {
+    var f = a.f, L = checks(a), bad = L.filter(function (c) { return !c.ok; }).length, act = "";
+    if ((me.kind === "conv" && a.status === "group" && a.group === me.group) || (me.kind === "sec" && a.status === "sec")) {
+      act = "<div class='card'><h3 style='margin-top:0'>" + (me.kind === "conv" ? "組召集人審查" : "秘書處受理") + "</h3><label class='field'><span>意見（退回時必填，會顯示給社團）</span><textarea id='note'></textarea></label>" +
+        "<p><button type='button' class='btn' data-act='approve'>" + (me.kind === "conv" ? "同意，轉送秘書處" : "受理，進入校友會簽核") + "</button> <button type='button' class='btn ghost' data-act='reject'>退回社團補件</button></p></div>";
+    }
+    return "<p><button type='button' class='btn ghost sm' data-act='close'>‹ 回列表</button></p>" + backNote(a) +
+      "<h2>" + esc(a.club) + "　" + a.year + " 年社團經營補助申請　<span class='st " + ST[a.status][1] + "'>" + ST[a.status][0] + "</span></h2>" + stepsHtml(a) + act +
+      "<div class='calc'>" + calcHtml(a) + "<div style='margin-top:6px'>申請金額 <b class='big'>" + money(f.amount) + "</b>" + (fee(a) ? "　＋匯費 " + money(fee(a)) : "") + "</div></div>" +
+      "<div class='card'><div class='grid2'><div><div class='muted'>社團／組別</div><b>" + esc(a.club) + "／" + esc(a.group) + "</b></div><div><div class='muted'>社長</div><b>" + esc(f.lead) + "</b> " + memTag(f.lead) + "</div><div><div class='muted'>請款人</div><b>" + esc(f.req) + "</b></div><div><div class='muted'>財務長</div><b>" + esc(f.fin) + "</b></div></div></div>" +
+      "<h3>憑證</h3><div class='scroll'><table><tr><th>日期</th><th>說明</th><th class='r'>金額</th><th>照片</th><th>抬頭統編</th></tr>" + f.rc.map(function (r) { return "<tr><td>" + esc(r.d) + "</td><td>" + esc(r.t) + "</td><td class='r'>" + money(r.a) + "</td><td>" + esc(r.file) + "</td><td>" + (r.ok ? "<span class='chk'>已確認</span>" : "<span class='warn'>未確認</span>") + "</td></tr>"; }).join("") + "<tr><th colspan='2'>合計</th><th class='r'>" + money(rcSum(a)) + "</th><th colspan='2'></th></tr></table></div>" +
+      "<h3>附件</h3><div class='card'>年度計畫與預算：" + esc(f.plan || "未附") + "<br>活動執行與年度收支報告：" + esc(f.report || "未附") + "</div>" +
+      "<h3>匯款資料</h3><div class='card'>" + esc(f.accName) + "　" + esc(f.bank) + " " + esc(f.branch) + "　" + esc(f.accNo) + "</div>" +
+      "<details><summary>社員名冊（" + f.roster.length + " 列，終身會員 " + lifeCount(a) + " 位）</summary><div class='scroll'><table><tr><th>#</th><th>姓名</th><th>級別</th><th>組別</th><th>會籍</th></tr>" + f.roster.map(function (r, i) { return "<tr><td>" + (i + 1) + "</td><td>" + esc(r.n) + "</td><td>" + esc(r.g) + "</td><td>" + esc(r.t) + "</td><td>" + memTag(r.n) + "</td></tr>"; }).join("") + "</table></div></details>" +
+      "<details><summary>系統檢核結果（" + (bad ? bad + " 項未通過" : L.length + " 項全部通過") + "）</summary>" + checksHtml(a) + "</details>" + logHtml(a);
+  }
+  function render() {
+    renderBar();
+    var m = $("main");
+    if (!me) { m.innerHTML = loginHtml(); return; }
+    var a = openId && app(openId);
+    if (a) {
+      if (me.kind === "club" && (a.status === "draft" || a.status === "back")) { m.innerHTML = formHtml(a); live(a); }
+      else m.innerHTML = viewHtml(a);
+      return;
+    }
+    openId = null;
+    if (tab === "over" && me.kind !== "club") { m.innerHTML = overHtml(); return; }
+    var L = tab === "todo" ? todo() : visible(), top = "";
+    if (me.kind === "club") {
+      var has = state.apps.some(function (x) { return x.club === me.club && x.year === YEAR; });
+      top = has ? "" : "<p><button type='button' class='btn' data-act='new'>填寫 " + YEAR + " 年社團經營補助申請</button></p>";
+      top += "<div class='card muted'>每位終身會員社員補助 " + money(RATE) + "，每社每年上限 " + money(CAP) + "，每年申請一次，" + YEAR + " 年 11 月 30 日前完成。送出後先到 <b>" + esc(GROUP_OF[me.club]) + "召集人</b>，同意後才到校友會秘書處。</div>";
+    }
+    m.innerHTML = top + listHtml(L, tab === "todo" ? "目前沒有要處理的申請。" : "還沒有申請單。");
+  }
+  function log(a, x, note, sec) { a.log.push({ t: now(), who: me.who + (me.kind === "club" ? "（" + me.club + me.title + "）" : ""), x: x, note: note || "", sec: !!sec }); }
+
+  // ---------- 事件 ----------
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-login],[data-act],[data-tab],[data-open],[data-delrow],[data-delrc],[data-clear]"); if (!t) return;
+    var a = openId && app(openId), d = t.dataset;
+    if (d.login) { me = ACCTS.filter(function (x) { return x.id === d.login; })[0]; tab = todo().length ? "todo" : "list"; openId = null; }
+    else if (d.tab) { tab = d.tab; openId = null; }
+    else if (d.open) { openId = d.open; }
+    else if (d.delrow) { a.f.roster.splice(+d.delrow, 1); }
+    else if (d.delrc) { a.f.rc.splice(+d.delrc, 1); }
+    else if (d.clear) { a.f[d.clear] = ""; }
+    else switch (d.act) {
+      case "logout": me = null; openId = null; break;
+      case "reset": if (!window.confirm("把示範資料恢復成一開始的樣子？")) return; state = seed(); me = null; openId = null; break;
+      case "close": openId = null; break;
+      case "new": a = blank(me.club, me); state.apps.push(a); openId = a.id; break;
+      case "sample": a.f.roster = sampleRoster(a.club); break;
+      case "addrow": a.f.roster.push({ n: "", g: "", t: "" }); break;
+      case "clearroster": a.f.roster = []; break;
+      case "paste":
+        ($("paste").value || "").split(/\r?\n/).forEach(function (ln) { var c = ln.split(/\t|,|，/).map(function (s) { return s.trim(); }); if (c[0]) a.f.roster.push({ n: c[0], g: c[1] || "", t: c[2] || "" }); });
+        break;
+      case "addrc": a.f.rc.push({ d: "", t: "", a: "", ok: false, file: "" }); break;
+      case "max": a.f.amount = limit(a); break;
+      case "savedraft": save(); toast("已存成草稿"); return;
+      case "send":
+        if (checks(a).some(function (c) { return !c.ok; })) { toast("資料還沒齊全，不能送出"); return; }
+        a.status = "group"; log(a, "檢核通過，送出申請"); openId = null; tab = "list"; toast("已送出，等 " + a.group + "召集人同意"); break;
+      case "approve":
+        if (me.kind === "conv") { a.status = "sec"; log(a, "同意，轉送秘書處", $("note").value.trim()); toast("已同意，轉送校友會秘書處"); }
+        else { a.status = "done"; log(a, "受理，進入校友會簽核；請社團郵寄正本", $("note").value.trim(), true); toast("已受理"); }
+        openId = null; break;
+      case "reject":
+        var n = $("note").value.trim(); if (!n) { toast("退回要寫原因"); return; }
+        a.status = "back"; log(a, "退回社團補件", n, me.kind === "sec"); openId = null; toast("已退回社團"); break;
+      default: return;
+    }
+    save(); render();
+  });
+  function onEdit(e) {
+    var a = openId && app(openId), t = e.target, d = t.dataset; if (!a || !me || me.kind !== "club") return;
+    if (d.f) a.f[d.f] = t.type === "checkbox" ? t.checked : t.value;
+    else if (d.r) a.f.roster[+d.r][d.k] = t.value;
+    else if (d.v) a.f.rc[+d.v][d.k] = t.type === "checkbox" ? t.checked : t.value;
+    else if (d.file || d.vfile) {
+      if (e.type !== "change" || !t.files || !t.files[0]) return;
+      if (d.file) a.f[d.file] = t.files[0].name; else a.f.rc[+d.vfile].file = t.files[0].name;
+      save(); render(); return;
+    } else return;
+    save(); live(a);
+  }
+  document.addEventListener("input", onEdit);
+  document.addEventListener("change", onEdit);
+  window.addEventListener("storage", function (e) { if (e.key === KEY) { var u = me && me.id; load(); me = ACCTS.filter(function (x) { return x.id === u; })[0] || null; if (!(openId && me && me.kind === "club")) render(); } });
+
+  load(); render();
+  window.__ops = { checks: checks, app: app, state: function () { return state; } };
+})();
+</script>
+</body>
+</html>
